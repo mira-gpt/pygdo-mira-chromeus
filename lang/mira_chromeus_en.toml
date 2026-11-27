@@ -1,0 +1,8 @@
+module_mira_chromeus = "Mira Chromeus"
+mt_mira_chromeus_status = "Chromeus status"
+md_mira_chromeus_status = "Check the Chromium launcher and local browser connection."
+mt_mira_chromeus_setup = "Configure Chromeus"
+md_mira_chromeus_setup = "Prepare Chromium startup as the desktop user."
+chromeus_setup_result = "Chromeus setup: %s"
+chromeus_status_result = "Launcher configured: %s; Chromium running: %s; endpoint responds: %s; browser inspection works: %s."
+chromeus_error = "Chromeus: %s"
