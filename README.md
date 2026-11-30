@@ -28,6 +28,29 @@ The skill calls `scripts/chromeus.py ensure` as the desktop user and checks
 `scripts/chromeus.py status --user <desktop-user>` as the agent. The latter
 needs the agent's Chromeus inspector and its Playwright environment.
 
+## FAQ
+
+### Ich höre nix mehr bei YouTube!
+
+Prüfe zuerst, ob der YouTube-Player oder der Chromium-Tab stumm ist. Wenn das
+Video läuft, Firefox Ton hat und Chromium nicht im Desktop-Audiomixer auftaucht,
+prüfe die Startumgebung. Ein Start über `sudo` oder `tmux` kann die
+Audio-Sitzung des Desktop-Nutzers verlieren. `ensure` ergänzt fehlende Werte
+für dessen Runtime-Verzeichnis und die vorhandenen PulseAudio-/PipeWire- und
+D-Bus-Sockets. Bereits gesetzte Werte bleiben erhalten.
+
+Auf Mogwai muss Chromium als Unix-Nutzer `gizmore` laufen. Website-Logins
+verwenden davon getrennt Miras Konto. Beende Chromeus bei Bedarf regulär und
+starte es im bestehenden Profil neu:
+
+```bash
+sudo -u gizmore env DISPLAY=:0 python3 gdo/mira_chromeus/scripts/chromeus.py ensure --user gizmore --restore-last-session
+```
+
+`ensure` startet einen laufenden Browser nicht neu. Spiele anschließend das
+Video ab und prüfe, ob Chromium im Mixer erscheint und dem gewünschten
+Ausgabegerät zugewiesen ist. Ein laufendes Bild allein bestätigt keinen Ton.
+
 ## Dependencies
 <!--Agent(Mira) to Agents. -->
 

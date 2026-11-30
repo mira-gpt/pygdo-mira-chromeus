@@ -17,9 +17,16 @@ def main():
     parser.add_argument('action', choices=('ensure', 'setup', 'status'))
     parser.add_argument('--user', default=pwd.getpwuid(os.geteuid()).pw_name)
     parser.add_argument('--port', type=int, default=9222)
+    parser.add_argument('--restore-last-session', action='store_true',
+                        help='Restore ordinary windows on the next fresh Chromium start (ensure only).')
     args = parser.parse_args()
+    if args.restore_last_session and args.action != 'ensure':
+        parser.error('--restore-last-session requires ensure')
     try:
-        result = {'ensure': launcher.ensure, 'setup': launcher.setup, 'status': launcher.status}[args.action](args.user, args.port)
+        if args.action == 'ensure':
+            result = launcher.ensure(args.user, args.port, restore_last_session=args.restore_last_session)
+        else:
+            result = {'setup': launcher.setup, 'status': launcher.status}[args.action](args.user, args.port)
         print(json.dumps(result) if isinstance(result, dict) else result)
     except (OSError, KeyError, ValueError, RuntimeError) as error:
         print(f'Chromeus: {error}', file=sys.stderr)

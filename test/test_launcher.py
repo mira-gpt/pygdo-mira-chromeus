@@ -1,3 +1,5 @@
+import os
+import socket
 import tempfile
 import subprocess
 from pathlib import Path
@@ -56,6 +58,21 @@ class LauncherTest(GDOTestCase):
             self.assertIn('verify', launcher.ensure('alice'))
         self.assertIn('--remote-debugging-port=9222', start.call_args.args[0])
         self.assertIn('--remote-debugging-address=127.0.0.1', start.call_args.args[0])
+
+    def test_shell_launch_attaches_to_desktop_audio_session_without_overrides(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             socket.socket(socket.AF_UNIX) as pulse, socket.socket(socket.AF_UNIX) as bus:
+            runtime = Path(directory)
+            (runtime / 'pulse').mkdir()
+            pulse.bind(str(runtime / 'pulse/native'))
+            bus.bind(str(runtime / 'bus'))
+            with patch.object(launcher, 'Path', return_value=runtime), patch.dict(os.environ, {}, clear=True):
+                env = launcher.desktop_environment(os.getuid())
+                self.assertEqual(str(runtime), env['XDG_RUNTIME_DIR'])
+                self.assertEqual(f'unix:{runtime}/pulse/native', env['PULSE_SERVER'])
+                self.assertEqual(f'unix:path={runtime}/bus', env['DBUS_SESSION_BUS_ADDRESS'])
+                with patch.dict(os.environ, {'PULSE_SERVER': 'unix:/custom'}):
+                    self.assertEqual('unix:/custom', launcher.desktop_environment(os.getuid())['PULSE_SERVER'])
 
     def test_requires_selected_nonroot_desktop_user(self):
         with patch.object(launcher.pwd, 'getpwnam', return_value=SimpleNamespace(pw_uid=0)):

@@ -102,7 +102,26 @@ def status(user, port=9222):
             'endpoint': endpoint, 'inspection': inspection_status(port) if endpoint else False}
 
 
-def ensure(user, port=9222):
+def desktop_environment(uid):
+    """Restore the desktop audio/session sockets when launching from sudo or tmux."""
+    env = os.environ.copy()
+    session_dir = Path(f'/run/user/{uid}')
+    try:
+        if not session_dir.is_dir() or session_dir.stat().st_uid != uid:
+            return env
+        env.setdefault('XDG_RUNTIME_DIR', str(session_dir))
+        pulse = session_dir / 'pulse/native'
+        if pulse.is_socket():
+            env.setdefault('PULSE_SERVER', f'unix:{pulse}')
+        bus = session_dir / 'bus'
+        if bus.is_socket():
+            env.setdefault('DBUS_SESSION_BUS_ADDRESS', f'unix:path={bus}')
+    except OSError:
+        pass
+    return env
+
+
+def ensure(user, port=9222, *, restore_last_session=False):
     account = desktop_account(user)
     if endpoint_status(port):
         return 'DevTools endpoint responds; verify inspection as the agent user'
@@ -110,7 +129,9 @@ def ensure(user, port=9222):
         raise RuntimeError('Chromium is running without a reachable DevTools endpoint; close and reopen it manually')
     if not os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY'):
         raise RuntimeError('no graphical desktop session is configured')
-    subprocess.Popen(['chromium', '--remote-debugging-address=127.0.0.1',
-                      f'--remote-debugging-port={port}'], start_new_session=True,
+    command = ['chromium', '--remote-debugging-address=127.0.0.1', f'--remote-debugging-port={port}']
+    if restore_last_session:
+        command.append('--restore-last-session')
+    subprocess.Popen(command, start_new_session=True, env=desktop_environment(account.pw_uid),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 'Chromium start requested; verify the DevTools connection'
