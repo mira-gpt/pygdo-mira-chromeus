@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from gdo.mira_chromeus.scripts.single_song import AUTOPLAY, open_single_song, single_watch_url, turn_off_autoplay
+from gdo.mira_chromeus.scripts.single_song import open_single_song, single_watch_url
 
 
 URL = 'https://www.youtube.com/watch?v=BdKu01WCMwk'
@@ -22,30 +22,24 @@ class SingleSongTest(unittest.TestCase):
             with self.subTest(link=link), self.assertRaises(ValueError):
                 single_watch_url(link)
 
-    def test_disables_autoplay_then_waits_for_confirmed_off_state(self):
-        page = Mock()
-        player, toggle, disabled = Mock(), Mock(), Mock()
-        page.locator.side_effect = [player, toggle, disabled]
-        toggle.get_attribute.return_value = 'true'
-        turn_off_autoplay(page)
-        toggle.click.assert_called_once()
-        disabled.wait_for.assert_called_once_with(state='attached', timeout=3000)
-        self.assertEqual(f'{AUTOPLAY}[aria-checked="false"]', page.locator.call_args.args[0])
+    def test_opens_one_standalone_tab_without_accessing_player_controls(self):
+        page = Mock(url=URL)
+        context = Mock()
+        context.new_page.return_value = page
+        browser = Mock(contexts=[context])
+        self.assertEqual(URL, open_single_song(browser, URL + '&list=PLexample'))
+        context.new_page.assert_called_once()
+        page.goto.assert_called_once_with(URL, wait_until='domcontentloaded', timeout=15000)
+        page.locator.assert_not_called()
+        page.close.assert_not_called()
 
-    def test_leaves_an_already_disabled_switch_untouched(self):
-        page = Mock()
-        page.locator.return_value.get_attribute.return_value = 'false'
-        turn_off_autoplay(page)
-        page.locator.return_value.click.assert_not_called()
-
-    def test_unverified_switch_closes_only_the_new_tab(self):
+    def test_unexpected_navigation_closes_only_the_new_tab(self):
         browser, context, page = Mock(), Mock(), Mock()
         browser.contexts = [context]
         context.new_page.return_value = page
-        page.url = URL
+        page.url = 'https://www.youtube.com/'
         page.is_closed.return_value = False
-        page.locator.return_value.get_attribute.return_value = None
-        with self.assertRaisesRegex(RuntimeError, 'Could not verify'):
+        with self.assertRaisesRegex(RuntimeError, 'did not open'):
             open_single_song(browser, URL + '&list=PLexample')
         page.goto.assert_called_once_with(URL, wait_until='domcontentloaded', timeout=15000)
         page.close.assert_called_once()

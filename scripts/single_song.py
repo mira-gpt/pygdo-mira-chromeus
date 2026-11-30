@@ -7,8 +7,6 @@ from urllib.parse import parse_qs, urlsplit
 
 
 CDP = 'http://127.0.0.1:9222'
-PLAYER = '#movie_player'
-AUTOPLAY = PLAYER + ' .ytp-autonav-toggle-button'
 VIDEO_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 
 
@@ -27,19 +25,6 @@ def single_watch_url(link: str) -> str:
     return f'https://www.youtube.com/watch?v={ids[0]}'
 
 
-def turn_off_autoplay(page):
-    player = page.locator(PLAYER)
-    player.hover(timeout=6000)
-    toggle = page.locator(AUTOPLAY)
-    toggle.wait_for(state='visible', timeout=4000)
-    checked = toggle.get_attribute('aria-checked', timeout=3000)
-    if checked == 'true':
-        toggle.click(timeout=3000)
-        page.locator(f'{AUTOPLAY}[aria-checked="false"]').wait_for(state='attached', timeout=3000)
-    elif checked != 'false':
-        raise RuntimeError('Could not verify YouTube autoplay is off')
-
-
 def open_single_song(browser, link):
     url = single_watch_url(link)
     if not browser.contexts:
@@ -50,9 +35,6 @@ def open_single_song(browser, link):
         page.goto(url, wait_until='domcontentloaded', timeout=15000)
         if page.url != url:
             raise RuntimeError('YouTube did not open the requested standalone video')
-        turn_off_autoplay(page)
-        if page.url != url:
-            raise RuntimeError('YouTube navigated away from the requested video')
     except Exception:
         if not page.is_closed():
             page.close()

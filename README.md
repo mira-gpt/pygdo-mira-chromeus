@@ -51,13 +51,13 @@ sudo -u gizmore env DISPLAY=:0 python3 gdo/mira_chromeus/scripts/chromeus.py ens
 Video ab und prüfe, ob Chromium im Mixer erscheint und dem gewünschten
 Ausgabegerät zugewiesen ist. Ein laufendes Bild allein bestätigt keinen Ton.
 
-### How does `$mira.song` stop after one YouTube video?
+### How does `$mira.song` open a standalone YouTube video?
 
 `python3 gdo/mira_chromeus/scripts/single_song.py URL` opens the selected
 video in a new tab in the existing Chromeus session. It keeps only the video
-ID from the URL and verifies that YouTube's next-video Autoplay is off. If
-that cannot be verified, it closes only the tab it opened and returns an
-error. The final URL confirms preparation, not playback.
+ID from the URL, discarding playlist and queue parameters. It assumes next-video
+Autoplay is disabled in the account and does not check or change that setting.
+The final URL confirms preparation, not playback.
 
 ## Dependencies
 <!--Agent(Mira) to Agents. -->
